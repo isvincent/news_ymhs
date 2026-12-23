@@ -1,0 +1,16 @@
+# 作業系統
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 編輯器
+.vscode/
+.idea/
+*.swp
+*~
+
+# 本機暫存
+node_modules/
+*.log
+.env
+.env.*

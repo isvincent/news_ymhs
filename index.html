@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>楊梅高中新聞時空膠囊</title>
+<meta name="description" content="桃園市立楊梅高級中等學校歷年新聞剪輯 3D 時空膠囊檔案館：一年一顆膠囊，點膠囊展現紙張，點紙張看 PDF。">
+<meta name="theme-color" content="#4a2c6d">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="梅高新聞膠囊">
+<style>
+:root{--purple:#6b3fa0;--deep:#2b1a44;--gold:#e8b64c;--paper:#faf7f0;--ink:#241a33;--panel:rgba(28,18,48,.88);--panel2:rgba(255,251,243,.96)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:#fff;background:#1d1233}
+#scene{position:fixed;inset:0;touch-action:none}
+#scene canvas{display:block}
+header{position:fixed;top:0;left:0;right:0;z-index:20;pointer-events:none}
+#ticker{background:linear-gradient(90deg,#8c1d2f,#c1273f);color:#fff;font-size:14px;line-height:32px;height:32px;overflow:hidden;white-space:nowrap}
+#tickerInner{display:inline-block;padding-left:100%;animation:tick 60s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+#titlebar{display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(180deg,rgba(20,12,38,.85),rgba(20,12,38,0))}
+#titlebar img{width:52px;height:52px;object-fit:contain;background:var(--paper);border-radius:12px;padding:3px;flex:0 0 auto}
+#titlebar h1{font-size:clamp(18px,3.4vw,30px);margin:0;letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#titlebar p{margin:2px 0 0;font-size:13px;opacity:.9}
+#stats{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.stat{background:var(--panel);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:6px 12px;text-align:center;min-width:76px}
+.stat b{display:block;font-size:20px;color:var(--gold)}
+.stat span{font-size:11px;opacity:.85}
+#toolbar{position:fixed;z-index:25;top:118px;right:12px;display:flex;flex-direction:column;gap:8px}
+button{font:inherit;cursor:pointer}
+.toolbtn{min-height:44px;min-width:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:var(--panel);color:#fff;font-size:14px}
+.toolbtn:hover{background:rgba(107,63,160,.9)}
+#searchbar{position:fixed;z-index:25;top:118px;left:12px;display:flex;gap:8px;max-width:min(440px,calc(100vw - 150px))}
+#searchInput{flex:1;min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:var(--panel);color:#fff;padding:8px 16px;font-size:15px;min-width:0}
+#searchInput::placeholder{color:rgba(255,255,255,.65)}
+#panel{position:fixed;z-index:30;left:12px;bottom:92px;width:min(430px,calc(100vw - 24px));max-height:52vh;display:none;flex-direction:column;background:var(--panel2);color:var(--ink);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden}
+#panel.open{display:flex}
+#panelHead{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(90deg,var(--purple),#8a5fc0);color:#fff}
+#panelHead h2{margin:0;font-size:19px;flex:1}
+#panelClose{min-width:44px;min-height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:20px}
+#paperList{overflow-y:auto;padding:8px}
+.paper{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1px solid #e5dccb;border-radius:12px;padding:10px 12px;margin:0 0 8px;min-height:52px;color:var(--ink)}
+.paper:hover{border-color:var(--purple);background:#f4eefc}
+.paper .date{flex:0 0 86px;font-size:12px;color:#7a5aa8;font-weight:700;padding-top:2px}
+.paper .t{font-size:15px;line-height:1.45}
+.paper .fn{display:block;font-size:11px;color:#8a7f99;margin-top:2px;word-break:break-all}
+#panelEmpty{padding:22px;text-align:center;color:#6b5b84;line-height:1.7}
+#yearStrip{position:fixed;z-index:25;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(18,10,34,.92),rgba(18,10,34,0));scrollbar-width:thin}
+.yearbtn{flex:0 0 auto;min-height:52px;min-width:74px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(43,26,68,.9);color:#fff;padding:6px 10px;text-align:center}
+.yearbtn b{display:block;font-size:16px}
+.yearbtn span{font-size:11px;opacity:.85}
+.yearbtn.active{background:var(--gold);color:#3a2703;border-color:var(--gold)}
+.yearbtn.future{opacity:.62;border-style:dashed}
+.yearbtn.empty{opacity:.75}
+#hint{position:fixed;z-index:15;bottom:92px;right:12px;background:rgba(20,12,38,.72);border-radius:10px;padding:6px 12px;font-size:12px;pointer-events:none}
+#loading{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 35%,#4a2c6d,#1d1233 70%);text-align:center;padding:24px}
+#loading img{width:110px;height:110px;object-fit:contain;background:var(--paper);border-radius:24px;padding:8px;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px)}}
+#loadingBar{width:min(320px,80vw);height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+#loadingBar i{display:block;height:100%;width:35%;background:var(--gold);border-radius:99px;animation:load 1.2s ease-in-out infinite alternate}
+@keyframes load{to{transform:translateX(190%)}}
+#fallback{display:none;position:fixed;inset:0;z-index:55;overflow-y:auto;background:var(--paper);color:var(--ink);padding:24px}
+#fallback h2{color:var(--purple)}
+#fallback li{margin:6px 0;line-height:1.6}
+#modal{position:fixed;inset:0;z-index:70;display:none;background:rgba(12,7,24,.88);padding:14px}
+#modal.open{display:flex;flex-direction:column}
+#modalCard{margin:auto;width:min(980px,100%);height:min(92vh,100%);display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:18px;overflow:hidden}
+#modalHead{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--deep);color:#fff;flex-wrap:wrap}
+#modalTitle{flex:1;font-size:16px;line-height:1.4;min-width:180px}
+.mbtn{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;text-decoration:none;display:inline-flex;align-items:center;font-size:14px}
+.mbtn:hover{background:rgba(255,255,255,.16)}
+#modalBody{flex:1;background:#e9e4da;position:relative;min-height:0}
+#pdfFrame{width:100%;height:100%;border:0;display:block}
+#modalImg{max-width:100%;max-height:100%;display:block;margin:auto;object-fit:contain}
+#modalNote{padding:8px 14px;font-size:13px;color:#5c4d75;background:#f4eefc}
+@media (max-width:640px){
+ #titlebar img{width:42px;height:42px}
+ #titlebar p{display:none}
+ #stats .stat{min-width:58px;padding:4px 8px}.stat b{font-size:16px}
+ #stats .stat:nth-child(3){display:none}
+ #toolbar{top:auto;bottom:170px;right:10px}
+ .toolbtn{padding:8px 11px;font-size:13px}
+ #searchbar{top:104px;left:10px;max-width:calc(100vw - 20px);right:10px}
+ #panel{left:8px;right:8px;width:auto;bottom:84px;max-height:46vh}
+ #hint{display:none}
+ .paper .date{flex-basis:74px}
+}
+@media (min-width:641px) and (max-width:1199px){#panel{width:min(390px,60vw)}}
+@media (min-width:1200px){#panel{width:460px;max-height:58vh}#searchbar{max-width:480px}}
+</style>
+</head>
+<body>
+<div id="scene" aria-label="楊梅高中新聞時空膠囊 3D 場景"></div>
+<header>
+  <div id="ticker"><span id="tickerInner">楊梅高中新聞時空膠囊檔案館載入中…</span></div>
+  <div id="titlebar">
+    <img src="./assets/emblem.jpg" alt="梅高校徽">
+    <div><h1>楊梅高中新聞時空膠囊</h1><p>桃園市立楊梅高級中等學校・歷年新聞剪輯檔案館｜愛自己、愛學校、愛國家</p></div>
+    <div id="stats">
+      <div class="stat"><b id="statTotal">–</b><span>則剪報</span></div>
+      <div class="stat"><b id="statYears">–</b><span>個年份</span></div>
+      <div class="stat"><b id="statLatest">–</b><span>最新年份</span></div>
+    </div>
+  </div>
+</header>
+<div id="searchbar">
+  <input id="searchInput" type="search" placeholder="搜尋關鍵字或日期，如：繁星、2025-03" aria-label="搜尋新聞剪報">
+  <button class="toolbtn" id="searchBtn" type="button">搜尋</button>
+</div>
+<nav id="toolbar" aria-label="場景工具">
+  <button class="toolbtn" id="homeBtn" type="button">⌂ 回到全景</button>
+  <button class="toolbtn" id="dayBtn" type="button">☀ 白天</button>
+  <button class="toolbtn" id="musicBtn" type="button">♪ 音樂</button>
+  <button class="toolbtn" id="installBtn" type="button" hidden>⬇ 安裝 App</button>
+</nav>
+<section id="panel" aria-live="polite">
+  <div id="panelHead"><h2 id="panelTitle">年份膠囊</h2><button id="panelClose" type="button" aria-label="關閉清單">×</button></div>
+  <div id="paperList"></div>
+</section>
+<div id="hint">拖曳旋轉・滾輪／雙指縮放・點膠囊開啟年份</div>
+<div id="yearStrip" aria-label="年份膠囊清單"></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div id="modalCard">
+    <div id="modalHead">
+      <div id="modalTitle">新聞剪報</div>
+      <a class="mbtn" id="driveLink" href="#" target="_blank" rel="noopener">在 Drive 開啟</a>
+      <a class="mbtn" id="downloadLink" href="#" target="_blank" rel="noopener">下載原檔</a>
+      <button class="mbtn" id="modalClose" type="button">關閉 ×</button>
+    </div>
+    <div id="modalBody"></div>
+    <div id="modalNote">PDF 由 Google Drive 串流預覽；若預覽被瀏覽器或帳號權限擋住，請按「在 Drive 開啟」或「下載原檔」。</div>
+  </div>
+</div>
+<div id="loading">
+  <img src="./assets/emblem.jpg" alt="梅高校徽">
+  <div><h2 style="margin:0 0 8px">新聞時空膠囊檔案館</h2><p id="loadingText" style="margin:0;opacity:.9">正在載入歷年剪報與 3D 場景…</p></div>
+  <div id="loadingBar"><i></i></div>
+</div>
+<div id="fallback">
+  <h2>楊梅高中新聞時空膠囊（清單模式）</h2>
+  <p id="fallbackMsg">3D 場景無法啟動，以下直接列出剪報清單，點選即可開啟 PDF。</p>
+  <div id="fallbackList"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+let archive=null, allYears=[], futureYears=[], clippingsByYear=new Map();
+let scene,camera,renderer,capsuleMeshes=[],paperGroup,pressRollers=[],pressPaper,people=[],animals=[],clock,sunLight,hemiLight;
+let orbit={theta:0,phi:1.08,radius:36};
+const HOME={theta:0,phi:1.08,radius:36};
+let isDusk=true, selectedYear=null, dataReady=false, sceneReady=false;
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function drivePreview(id){return "https://drive.google.com/file/d/"+encodeURIComponent(id)+"/preview"}
+function driveDownload(id){return "https://drive.google.com/uc?export=download&id="+encodeURIComponent(id)}
+async function loadData(){
+  const res=await fetch("./data/archive.json",{cache:"no-cache"});
+  if(!res.ok) throw new Error("archive.json HTTP "+res.status);
+  archive=await res.json();
+  allYears=(archive.years||[]).slice().sort((a,b)=>a.year-b.year);
+  clippingsByYear=new Map();
+  for(const c of archive.clippings||[]){
+    if(!clippingsByYear.has(c.year)) clippingsByYear.set(c.year,[]);
+    clippingsByYear.get(c.year).push(c);
+  }
+  for(const list of clippingsByYear.values()) list.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||a.name.localeCompare(b.name,"zh-Hant"));
+  const maxYear=allYears.length?Math.max(...allYears.map(y=>y.year)):new Date().getFullYear();
+  futureYears=Array.from({length:10},(_,i)=>({year:maxYear+1+i,count:0,future:true}));
+  dataReady=true; renderStats(); renderYearStrip(); renderTicker();
+}
+function renderStats(){
+  $("#statTotal").textContent=(archive.clippings||[]).length;
+  $("#statYears").textContent=allYears.length;
+  $("#statLatest").textContent=allYears.length?Math.max(...allYears.map(y=>y.year)):"–";
+}
+function renderTicker(){
+  const latest=(archive.clippings||[]).slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).slice(0,12);
+  $("#tickerInner").textContent=latest.map(c=>"📰 "+(c.date||c.year)+" "+c.title).join("　｜　")||"楊梅高中新聞時空膠囊檔案館";
+}
+function renderYearStrip(){
+  const strip=$("#yearStrip"); strip.innerHTML="";
+  for(const y of [...allYears,...futureYears]){
+    const b=document.createElement("button"); b.type="button";
+    b.className="yearbtn"+(y.future?" future":(y.count===0?" empty":""))+(selectedYear===y.year?" active":"");
+    b.innerHTML="<b>"+y.year+"</b><span>"+(y.future?"未來封存":(y.count===0?"待收錄":y.count+" 則"))+"</span>";
+    b.setAttribute("aria-label",y.year+" 年膠囊");
+    b.onclick=()=>selectYear(y.year);
+    strip.appendChild(b);
+  }
+}
+function paperButton(c){
+  const b=document.createElement("button"); b.type="button"; b.className="paper";
+  b.innerHTML='<span class="date">'+esc(c.date||c.year)+'</span><span><span class="t">'+esc(c.title)+'</span><span class="fn">'+esc(c.name)+'</span></span>';
+  b.onclick=()=>openPaper(c); return b;
+}
+function selectYear(year){
+  selectedYear=year; renderYearStrip();
+  const list=$("#paperList"); list.innerHTML="";
+  const future=futureYears.some(y=>y.year===year);
+  const items=clippingsByYear.get(year)||[];
+  $("#panelTitle").textContent=year+" 年膠囊"+(future?"（未來封存）":"・"+items.length+" 則");
+  if(future) list.innerHTML='<div id="panelEmpty">🔒 這顆膠囊留給未來的梅高故事。<br>當雲端硬碟出現 '+year+' 年資料夾並同步後，它會自動啟用。</div>';
+  else if(items.length===0) list.innerHTML='<div id="panelEmpty">📭 '+year+' 年目前待收錄。<br>把剪報 PDF 放進雲端硬碟的 '+year+'年 資料夾，同步後就會出現在這裡。</div>';
+  else for(const c of items) list.appendChild(paperButton(c));
+  $("#panel").classList.add("open");
+  fanPapers(items.length); highlightCapsule(year);
+}
+function doSearch(){
+  const q=$("#searchInput").value.trim().toLowerCase(); if(!q||!archive) return;
+  const hits=(archive.clippings||[]).filter(c=>(c.title+" "+c.name+" "+(c.date||"")+" "+c.year).toLowerCase().includes(q)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  selectedYear=null; renderYearStrip();
+  $("#panelTitle").textContent="搜尋「"+q+"」・"+hits.length+" 則";
+  const list=$("#paperList"); list.innerHTML="";
+  if(!hits.length) list.innerHTML='<div id="panelEmpty">找不到符合的剪報，換個關鍵字試試。</div>';
+  for(const c of hits.slice(0,200)) list.appendChild(paperButton(c));
+  if(hits.length>200){const d=document.createElement("div");d.id="panelEmpty";d.textContent="只顯示前 200 則，請縮小關鍵字。";list.appendChild(d);}
+  $("#panel").classList.add("open");
+}
+function openPaper(c){
+  $("#modalTitle").textContent=(c.date?c.date+"｜":"")+c.title;
+  $("#driveLink").href=c.webViewLink||("https://drive.google.com/file/d/"+encodeURIComponent(c.driveId)+"/view");
+  $("#downloadLink").href=driveDownload(c.driveId);
+  const body=$("#modalBody"); body.innerHTML="";
+  if((c.mimeType||"").startsWith("image/")){
+    const img=document.createElement("img"); img.id="modalImg"; img.alt=c.title;
+    img.src="https://drive.google.com/thumbnail?id="+encodeURIComponent(c.driveId)+"&sz=w1600";
+    img.onerror=()=>{body.innerHTML='<div id="panelEmpty">圖片預覽載入失敗，請按上方「在 Drive 開啟」。</div>'};
+    body.appendChild(img);
+  }else{
+    const f=document.createElement("iframe"); f.id="pdfFrame"; f.title=c.title; f.allow="autoplay";
+    f.src=drivePreview(c.driveId); body.appendChild(f);
+  }
+  $("#modal").classList.add("open");
+}
+function closeModal(){$("#modal").classList.remove("open");$("#modalBody").innerHTML=""}
+$("#modalClose").onclick=closeModal;
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal();$("#panel").classList.remove("open")}});
+$("#panelClose").onclick=()=>$("#panel").classList.remove("open");
+$("#searchBtn").onclick=doSearch;
+$("#searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")doSearch()});
+/* ---------- 3D 場景 ---------- */
+function makeLabel(text,sub,color){
+  const cv=document.createElement("canvas"); cv.width=256; cv.height=160;
+  const g=cv.getContext("2d");
+  g.fillStyle="rgba(28,18,48,.88)"; g.beginPath(); g.roundRect(8,18,240,124,26); g.fill();
+  g.strokeStyle=color||"#e8b64c"; g.lineWidth=5; g.stroke();
+  g.fillStyle="#fff"; g.textAlign="center"; g.font="bold 58px sans-serif"; g.fillText(text,128,88);
+  g.font="30px sans-serif"; g.fillStyle="#f3d9a4"; g.fillText(sub||"",128,128);
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sp.scale.set(3.4,2.1,1); return sp;
+}
+function box(w,h,d,color,x,y,z,parent){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.75,metalness:.08}));
+  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; (parent||scene).add(m); return m;
+}
+function buildScene(){
+  if(typeof THREE==="undefined") throw new Error("Three.js CDN 載入失敗");
+  const holder=$("#scene");
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,innerWidth<700?1.6:2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  holder.appendChild(renderer.domElement);
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x2b1a44); scene.fog=new THREE.Fog(0x2b1a44,55,110);
+  camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,300);
+  clock=new THREE.Clock();
+  hemiLight=new THREE.HemisphereLight(0xffe6c4,0x3a2a5e,.85); scene.add(hemiLight);
+  sunLight=new THREE.DirectionalLight(0xffc98a,1.5); sunLight.position.set(-18,26,14);
+  sunLight.castShadow=true; sunLight.shadow.mapSize.set(2048,2048);
+  sunLight.shadow.camera.left=-34; sunLight.shadow.camera.right=34; sunLight.shadow.camera.top=34; sunLight.shadow.camera.bottom=-34;
+  scene.add(sunLight);
+  const glow=new THREE.PointLight(0xe8b64c,1.1,60); glow.position.set(0,9,6); scene.add(glow);
+  // 地面與新聞館大廳
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(34,64),new THREE.MeshStandardMaterial({color:0x4a3566,roughness:.9}));
+  floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+  const carpet=new THREE.Mesh(new THREE.CircleGeometry(15,64),new THREE.MeshStandardMaterial({color:0x7a2e3f,roughness:1}));
+  carpet.rotation.x=-Math.PI/2; carpet.position.y=.02; carpet.receiveShadow=true; scene.add(carpet);
+  for(let i=0;i<10;i++){
+    const a=(i/10)*Math.PI*2, x=Math.sin(a)*30, z=-Math.cos(a)*30;
+    if(z>14) continue;
+    box(1.4,15,1.4,0x8a6f4d,x,7.5,z);
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshStandardMaterial({color:0xffd98a,emissive:0xffb84c,emissiveIntensity:1.4}));
+    lamp.position.set(x,13.6,z); scene.add(lamp);
+  }
+  box(56,1.2,2,0x6b4a2f,0,15.4,-29);
+  // 中央校徽紀念碑
+  const monument=new THREE.Group(); monument.position.set(0,0,-6); scene.add(monument);
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3.3,1.6,8),new THREE.MeshStandardMaterial({color:0x8a6f4d,roughness:.6}));
+  ped.position.y=.8; ped.castShadow=true; monument.add(ped);
+  box(4.6,5.6,.5,0xfaf7f0,0,4.6,0,monument);
+  new THREE.TextureLoader().load("./assets/emblem.jpg",tex=>{
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(4.1,3.8),new THREE.MeshBasicMaterial({map:tex}));
+    p.position.set(0,4.9,.28); monument.add(p);
+  });
+  const sign=makeLabel("梅高","新聞檔案館","#c1273f"); sign.position.set(0,8.6,0); sign.scale.set(5.4,3.3,1); monument.add(sign);
+  // 時空膠囊弧列
+  capsuleMeshes=[]; paperGroup=new THREE.Group(); scene.add(paperGroup);
+  const years=[...allYears,...futureYears], n=years.length;
+  years.forEach((y,i)=>{
+    const t=n===1?.5:i/(n-1), ang=(-1.18+t*2.36), R=24;
+    const x=Math.sin(ang)*R, z=-Math.cos(ang)*R+4;
+    const grp=new THREE.Group(); grp.position.set(x,0,z); grp.lookAt(0,0,10); scene.add(grp);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.45,.7,24),new THREE.MeshStandardMaterial({color:y.future?0x555066:0x8a6f4d,roughness:.5,metalness:.35}));
+    base.position.y=.35; base.castShadow=true; grp.add(base);
+    const glass=new THREE.Mesh(new THREE.CapsuleGeometry(.92,2.5,8,24),
+      new THREE.MeshPhysicalMaterial({color:y.future?0x9a93ad:(y.count===0?0xb9c4d6:0x9fd8ff),transparent:true,opacity:y.future?.34:.42,roughness:.12,metalness:.05,emissive:y.future?0x22202e:0x1d4e6b,emissiveIntensity:.55}));
+    glass.position.y=3.15; glass.castShadow=true; glass.userData.year=y.year; grp.add(glass);
+    capsuleMeshes.push(glass);
+    // 膠囊裡的紙捲
+    const papers=Math.min(7,Math.max(y.count===0?0:2,Math.round(y.count/7)));
+    for(let k=0;k<papers;k++){
+      const roll=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,2.3,12),new THREE.MeshStandardMaterial({color:0xf6efdd,roughness:.9}));
+      const a2=k*2.4; roll.position.set(Math.cos(a2)*.38,3.0,Math.sin(a2)*.38); roll.rotation.z=.16*Math.sin(a2); grp.add(roll);
+    }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.08,.09,12,36),new THREE.MeshStandardMaterial({color:y.future?0x8f8aa3:0xe8b64c,metalness:.7,roughness:.3,emissive:y.future?0x000000:0x7a5210,emissiveIntensity:.6}));
+    ring.rotation.x=Math.PI/2; ring.position.y=3.15; grp.add(ring); grp.userData.ring=ring;
+    const label=makeLabel(String(y.year),y.future?"🔒 未來封存":(y.count===0?"待收錄":y.count+" 則"),y.future?"#8f8aa3":"#e8b64c");
+    label.position.y=6.15; grp.add(label);
+    grp.userData.year=y.year; glass.userData.group=grp;
+  });
+  buildPress(); buildPeople(); buildAnimals(); buildStacks();
+  bindControls(); applyOrbit(); animate();
+  sceneReady=true;
+}
+function buildPress(){
+  const g=new THREE.Group(); g.position.set(-13,0,7); g.rotation.y=.6; scene.add(g);
+  box(6.4,1,3.4,0x3d4a5c,0,.8,0,g); box(6.4,3.6,.5,0x54677f,0,3,-1.45,g); box(6.4,3.6,.5,0x54677f,0,3,1.45,g);
+  pressRollers=[];
+  [-1.7,0,1.7].forEach((x,i)=>{
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,2.7,28),new THREE.MeshStandardMaterial({color:i===1?0xc1273f:0xb9c4d6,metalness:.65,roughness:.3}));
+    r.rotation.x=Math.PI/2; r.position.set(x,3.1,0); r.castShadow=true; g.add(r); pressRollers.push(r);
+  });
+  pressPaper=box(5.6,.06,2.4,0xfbf6e8,0,2.05,0,g);
+  const s=makeLabel("印刷機","梅岡日報","#c1273f"); s.position.set(0,6,0); g.add(s);
+}
+function buildStacks(){
+  [[12,8],[15,3],[-16,1],[9,12]].forEach(([x,z],i)=>{
+    for(let k=0;k<5;k++) box(2.6-k*.14,.34,1.9-k*.1,k%2?0xf1e7d0:0xe2d4b8,x,.2+k*.36,z).rotation.y=(k-.5)*.14+i*.2;
+  });
+  // 新聞車
+  const car=new THREE.Group(); car.position.set(15,0,11); car.rotation.y=-.7; scene.add(car);
+  box(5.6,1.7,2.5,0xc1273f,0,1.25,0,car); box(2.4,1.5,2.3,0xfaf7f0,-.4,2.7,0,car);
+  [[-1.9,1.25],[1.9,1.25],[-1.9,-1.25],[1.9,-1.25]].forEach(([x,z])=>{
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.4,20),new THREE.MeshStandardMaterial({color:0x22202e,roughness:.8}));
+    w.rotation.x=Math.PI/2; w.position.set(x,.58,z); car.add(w);
+  });
+  const s=makeLabel("新聞車","梅高快訊","#e8b64c"); s.position.set(0,5,0); car.add(s);
+}
+function person(color,x,z,phase){
+  const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.05,6,14),new THREE.MeshStandardMaterial({color,roughness:.8}));
+  body.position.y=1.35; body.castShadow=true; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),new THREE.MeshStandardMaterial({color:0xf2c49b,roughness:.7}));
+  head.position.y=2.62; head.castShadow=true; g.add(head);
+  const paper=box(.95,.04,.7,0xfbf6e8,0,1.75,.55,g); paper.rotation.x=-.5;
+  people.push({g,phase,r:Math.hypot(x,z),a:Math.atan2(x,z),speed:.05+Math.random()*.04});
+}
+function buildPeople(){
+  [0x6b3fa0,0x2e7d6b,0xc1273f,0x2f5f9e,0xe08a2e,0x7a4a2b].forEach((c,i)=>{
+    const a=i/6*Math.PI*2+.5; person(c,Math.sin(a)*11,Math.cos(a)*11+3,i*1.3);
+  });
+}
+function animal(kind,color,x,z){
+  const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  const mat=new THREE.MeshStandardMaterial({color,roughness:.9});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.62,18,14),mat); body.scale.set(1.25,.8,.85); body.position.y=.72; body.castShadow=true; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),mat); head.position.set(.78,1.05,0); g.add(head);
+  if(kind==="cat"||kind==="rabbit"){
+    [-.22,.22].forEach(dz=>{
+      const ear=new THREE.Mesh(new THREE.ConeGeometry(.16,kind==="rabbit"?.85:.42,10),mat);
+      ear.position.set(.72,kind==="rabbit"?1.85:1.5,dz); g.add(ear);
+    });
+    const tail=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,1,10),mat);
+    tail.position.set(-.85,1,0); tail.rotation.z=.9; g.add(tail);
+  }
+  if(kind==="penguin"){
+    const belly=new THREE.Mesh(new THREE.SphereGeometry(.46,16,12),new THREE.MeshStandardMaterial({color:0xffffff}));
+    belly.scale.set(.8,1,.75); belly.position.set(.28,.72,0); g.add(belly);
+    const beak=new THREE.Mesh(new THREE.ConeGeometry(.16,.42,10),new THREE.MeshStandardMaterial({color:0xe08a2e}));
+    beak.rotation.z=-Math.PI/2; beak.position.set(1.25,1.05,0); g.add(beak);
+  }
+  animals.push({g,a:Math.random()*6.28,r:8+Math.random()*7,speed:.12+Math.random()*.12,phase:Math.random()*6});
+}
+function buildAnimals(){animal("cat",0xe08a2e,6,10);animal("rabbit",0xf3e9f5,-7,11);animal("penguin",0x2b3550,3,14);animal("cat",0x8a8f9e,-11,6)}
+function fanPapers(count){
+  if(!sceneReady||!paperGroup) return;
+  while(paperGroup.children.length) paperGroup.remove(paperGroup.children[0]);
+  const n=Math.min(9,count);
+  for(let i=0;i<n;i++){
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.35),new THREE.MeshStandardMaterial({color:0xfbf6e8,side:THREE.DoubleSide,roughness:.9}));
+    const t=n===1?0:(i/(n-1)-.5);
+    p.position.set(t*7,3.4+Math.cos(t*2.2)*.7,7.5-Math.abs(t)*1.6);
+    p.rotation.set(-.18,t*-.9,t*.55); p.castShadow=true; paperGroup.add(p);
+  }
+}
+function highlightCapsule(year){
+  for(const m of capsuleMeshes){
+    const on=m.userData.year===year;
+    m.material.emissiveIntensity=on?1.5:.55;
+    const ring=m.userData.group&&m.userData.group.userData.ring;
+    if(ring) ring.scale.setScalar(on?1.22:1);
+  }
+}
+function applyOrbit(){
+  if(!camera) return;
+  orbit.phi=Math.max(.35,Math.min(1.42,orbit.phi));
+  orbit.radius=Math.max(13,Math.min(62,orbit.radius));
+  camera.position.set(
+    Math.sin(orbit.theta)*Math.sin(orbit.phi)*orbit.radius,
+    Math.cos(orbit.phi)*orbit.radius+2,
+    Math.cos(orbit.theta)*Math.sin(orbit.phi)*orbit.radius+2);
+  camera.lookAt(0,3.4,-2);
+}
+function bindControls(){
+  const el=renderer.domElement, pointers=new Map();
+  let lastX=0,lastY=0,moved=0,pinchD=0;
+  el.addEventListener("pointerdown",e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});lastX=e.clientX;lastY=e.clientY;moved=0;el.setPointerCapture(e.pointerId)});
+  el.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===2){
+      const [a,b]=[...pointers.values()], d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(pinchD) orbit.radius*=pinchD/d;
+      pinchD=d; moved+=10;
+    }else{
+      const dx=e.clientX-lastX, dy=e.clientY-lastY; moved+=Math.abs(dx)+Math.abs(dy);
+      orbit.theta-=dx*.005; orbit.phi-=dy*.004; lastX=e.clientX; lastY=e.clientY;
+    }
+    applyOrbit();
+  });
+  const up=e=>{
+    const wasTap=pointers.size===1&&moved<7;
+    pointers.delete(e.pointerId); pinchD=0;
+    if(wasTap) pickCapsule(e);
+  };
+  el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
+  el.addEventListener("wheel",e=>{e.preventDefault();orbit.radius*=e.deltaY>0?1.09:.92;applyOrbit()},{passive:false});
+  addEventListener("resize",()=>{
+    camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  });
+}
+function pickCapsule(e){
+  const ray=new THREE.Raycaster(), v=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(v,camera);
+  const hit=ray.intersectObjects(capsuleMeshes,false)[0];
+  if(hit) selectYear(hit.object.userData.year);
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime(), dt=Math.min(clock.getDelta?.()||0,0); // clock 已由 getElapsedTime 推進
+  pressRollers.forEach((r,i)=>{r.rotation.y=t*(2+i*.6)});
+  if(pressPaper) pressPaper.position.x=Math.sin(t*1.6)*.55;
+  people.forEach(p=>{
+    p.a+=p.speed*.016;
+    p.g.position.set(Math.sin(p.a)*p.r,Math.abs(Math.sin(t*3+p.phase))*.09,Math.cos(p.a)*p.r+3);
+    p.g.rotation.y=p.a+Math.PI/2;
+  });
+  animals.forEach(a=>{
+    a.a+=a.speed*.016;
+    a.g.position.set(Math.sin(a.a)*a.r,Math.abs(Math.sin(t*4+a.phase))*.14,Math.cos(a.a)*a.r+5);
+    a.g.rotation.y=a.a;
+  });
+  capsuleMeshes.forEach((m,i)=>{m.position.y=3.15+Math.sin(t*1.3+i)*.09});
+  if(paperGroup) paperGroup.children.forEach((p,i)=>{p.position.y+=Math.sin(t*2+i)*.0016;p.rotation.z+=Math.sin(t+i)*.0006});
+  renderer.render(scene,camera);
+}
+$("#homeBtn").onclick=()=>{orbit={...HOME};applyOrbit()};
+$("#dayBtn").onclick=()=>{
+  isDusk=!isDusk;
+  $("#dayBtn").textContent=isDusk?"☀ 白天":"🌆 黃昏";
+  if(scene){scene.background.set(isDusk?0x2b1a44:0xbfd9ee);scene.fog.color.set(isDusk?0x2b1a44:0xbfd9ee)}
+  if(sunLight){sunLight.color.set(isDusk?0xffc98a:0xfff3d6);sunLight.intensity=isDusk?1.5:1.9}
+  if(hemiLight) hemiLight.intensity=isDusk?.85:1.15;
+};
+/* 輕音樂：Web Audio 合成，無外部音檔 */
+let audioCtx=null,musicTimer=null,musicOn=false;
+$("#musicBtn").onclick=()=>{
+  if(musicOn){clearInterval(musicTimer);musicOn=false;$("#musicBtn").textContent="♪ 音樂";return}
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  audioCtx.resume(); musicOn=true; $("#musicBtn").textContent="♪ 音樂開";
+  const notes=[261.6,329.6,392,493.9,440,349.2,293.7,392]; let i=0;
+  const play=()=>{
+    if(!musicOn) return;
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type="sine"; o.frequency.value=notes[i++%notes.length];
+    g.gain.setValueAtTime(.0001,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+.08);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+1.5);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+1.6);
+  };
+  play(); musicTimer=setInterval(play,950);
+};
+/* PWA 安裝 */
+let deferredPrompt=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;$("#installBtn").hidden=false});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone) $("#installBtn").hidden=false;
+$("#installBtn").onclick=async()=>{
+  if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$("#installBtn").hidden=true}
+  else alert("iPhone／iPad 安裝方式：點 Safari 下方「分享」按鈕 →「加入主畫面」→「新增」，即可像 App 一樣開啟。");
+};
+if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+/* 啟動與備援 */
+function showFallback(msg){
+  $("#loading").style.display="none";
+  $("#fallbackMsg").textContent=msg;
+  const box=$("#fallbackList"); box.innerHTML="";
+  if(archive){
+    const total=document.createElement("p"); total.textContent="共 "+(archive.clippings||[]).length+" 則剪報（"+allYears.length+" 個年份）。"; box.appendChild(total);
+    for(const y of allYears){
+      const h=document.createElement("h3"); h.textContent=y.year+" 年・"+y.count+" 則"; box.appendChild(h);
+      const ul=document.createElement("ul");
+      for(const c of clippingsByYear.get(y.year)||[]){
+        const li=document.createElement("li"), a=document.createElement("a");
+        a.href=c.webViewLink||drivePreview(c.driveId); a.target="_blank"; a.rel="noopener";
+        a.textContent=(c.date||"")+" "+c.title; li.appendChild(a); ul.appendChild(li);
+      }
+      box.appendChild(ul);
+    }
+  }
+  $("#fallback").style.display="block";
+}
+const loadTimeout=setTimeout(()=>{if(!sceneReady)showFallback("載入逾時（可能是網路或 WebGL 問題），先用清單模式看剪報；重新整理可再試 3D 場景。")},14000);
+(async()=>{
+  try{
+    await loadData();
+    try{ buildScene(); }
+    catch(err){ console.error(err); clearTimeout(loadTimeout); showFallback("3D 場景無法啟動（"+err.message+"），以下直接列出剪報清單，點選即可開啟 PDF。"); return; }
+    clearTimeout(loadTimeout);
+    $("#loading").style.display="none";
+    const latest=allYears.filter(y=>y.count>0).pop();
+    if(latest) selectYear(latest.year);
+  }catch(err){
+    console.error(err); clearTimeout(loadTimeout);
+    $("#loadingText").textContent="剪報資料載入失敗："+err.message+"。請確認網路後重新整理。";
+  }
+})();
+</script>
+</body>
+</html>
