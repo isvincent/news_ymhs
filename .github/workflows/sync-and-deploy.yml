@@ -1,0 +1,69 @@
+name: 同步新聞剪報並部署 GitHub Pages
+
+on:
+  schedule:
+    # 每天台灣時間早上 07:03（UTC 23:03）同步雲端硬碟
+    - cron: "3 23 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    # 資料檔由本 workflow 自己 commit 回來，忽略它避免無限迴圈
+    paths-ignore:
+      - "data/archive.json"
+
+# 同時只跑一個，排隊不取消，避免 commit 回寫互相衝突
+concurrency:
+  group: sync-and-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    # 機器人自己的 commit 不再觸發（雙重保險，[skip ci] 已擋一層）
+    if: github.actor != 'github-actions[bot]'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 取出程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 從 Google Drive 同步剪報清單
+        env:
+          DRIVE_API_KEY: ${{ secrets.DRIVE_API_KEY }}
+        run: node scripts/sync.mjs
+
+      - name: 資料有變才 commit 回倉庫
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/archive.json
+          if git diff --cached --quiet; then
+            echo "data/archive.json 無變化，略過 commit。"
+          else
+            git commit -m "chore: 同步新聞剪報資料 [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: 設定 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包網站檔案
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
